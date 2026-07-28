@@ -1,0 +1,28 @@
+# Core data/science stack
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+tqdm
+
+# LLM fine-tuning stack
+torch
+transformers>=4.52
+accelerate
+peft
+bitsandbytes
+datasets
+safetensors
+tokenizers
+
+# Local submodules
+-e ./pyhealth
+-e ./TRL
+-e ./alphagen
+
+# Legacy symbolic/formula route
+gplearn
+gymnasium
+stable-baselines3
+sb3-contrib

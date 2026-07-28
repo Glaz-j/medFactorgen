@@ -1,0 +1,61 @@
+# Local environments
+.env
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Python caches and build products
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Editors and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Private data, caches, models, and experiment artifacts
+datasets/
+models/
+results/
+logs/
+wandb/
+tb_logs/
+nohup.out
+*.pid
+*.log
+
+# Local papers and reference PDFs
+papers/
+*.pdf
+
+# Large serialized artifacts that may appear outside ignored dirs
+*.parquet
+*.arrow
+*.feather
+*.pkl
+*.pickle
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+
+# Generated temporary files
+tmp/
+_tmp*/
+*_tmp/
+smoke*/
+pilot*/
+probe*/
+

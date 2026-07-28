@@ -1,0 +1,12 @@
+[submodule "alphagen"]
+	path = alphagen
+	url = https://github.com/ICT-FinD-Lab/alphagen.git
+[submodule "pyhealth"]
+	path = pyhealth
+	url = https://github.com/sunlabuiuc/PyHealth.git
+[submodule "TRL"]
+	path = TRL
+	url = https://github.com/huggingface/trl.git
+[submodule "third_party/QuantEvolver"]
+	path = third_party/QuantEvolver
+	url = https://github.com/QuantLLM/QuantEvolver.git

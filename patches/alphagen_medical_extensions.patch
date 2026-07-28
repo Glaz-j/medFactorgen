@@ -1,0 +1,91 @@
+diff --git a/alphagen/config.py b/alphagen/config.py
+index 48a8255..aeb7955 100644
+--- a/alphagen/config.py
++++ b/alphagen/config.py
+@@ -15,7 +15,7 @@ OPERATORS: List[Type[Operator]] = [
+     Ref, Mean, Sum, Std, Var,  # Skew, Kurt,
+     Max, Min,
+     Med, Mad,  # Rank,
+-    Delta, WMA, EMA,
++    Delta, Slope, WMA, EMA,
+     # Pair rolling
+     Cov, Corr
+ ]
+diff --git a/alphagen/data/expression.py b/alphagen/data/expression.py
+index 5f69d4c..2caffe5 100644
+--- a/alphagen/data/expression.py
++++ b/alphagen/data/expression.py
+@@ -446,6 +446,18 @@ class Delta(RollingOperator):
+         ...
+ 
+ 
++class Slope(RollingOperator):
++    def _apply(self, operand: Tensor) -> Tensor:
++        n = operand.shape[-1]
++        if n <= 1:
++            return torch.zeros_like(operand[..., -1])
++        time = torch.arange(n, dtype=operand.dtype, device=operand.device)
++        time = time - time.mean()
++        denom = (time ** 2).sum()
++        centered = operand - operand.mean(dim=-1, keepdim=True)
++        return (centered * time).sum(dim=-1) / denom
++
++
+ class WMA(RollingOperator):
+     def _apply(self, operand: Tensor) -> Tensor:
+         n = operand.shape[-1]
+@@ -491,7 +503,7 @@ Operators: List[Type[Operator]] = [
+     Add, Sub, Mul, Div, Pow, Greater, Less,
+     # Rolling
+     Ref, Mean, Sum, Std, Var, Skew, Kurt, Max, Min,
+-    Med, Mad, Rank, Delta, WMA, EMA,
++    Med, Mad, Rank, Delta, Slope, WMA, EMA,
+     # Pair rolling
+     Cov, Corr
+ ]
+diff --git a/alphagen/models/linear_alpha_pool.py b/alphagen/models/linear_alpha_pool.py
+index 87522a8..7044145 100644
+--- a/alphagen/models/linear_alpha_pool.py
++++ b/alphagen/models/linear_alpha_pool.py
+@@ -29,6 +29,10 @@ class LinearAlphaPool(AlphaPoolBase, metaclass=ABCMeta):
+         self._extra_info = [None for _ in range(capacity + 1)]
+         self._ic_lower_bound = -1. if ic_lower_bound is None else ic_lower_bound
+         self.best_obj = -1.
++        self.best_pool_eval_cnt = 0
++        self._best_pool_json: Dict[str, Any] = {"exprs": [], "weights": []}
++        self._best_pool_exprs: List[Expression] = []
++        self._best_pool_weights: np.ndarray = np.zeros(0)
+         self.update_history: List[PoolUpdate] = []
+         self._failure_cache: Set[str] = set()
+ 
+@@ -55,9 +59,18 @@ class LinearAlphaPool(AlphaPoolBase, metaclass=ABCMeta):
+     def to_json_dict(self) -> Dict[str, Any]:
+         return {
+             "exprs": [str(expr) for expr in self.exprs[:self.size]],
+-            "weights": list(self.weights)
++            "weights": [float(weight) for weight in self.weights]
+         }
+ 
++    def best_to_json_dict(self) -> Dict[str, Any]:
++        return {
++            "exprs": list(self._best_pool_json["exprs"]),
++            "weights": list(self._best_pool_json["weights"]),
++        }
++
++    def best_exprs_and_weights(self) -> Tuple[List[Expression], np.ndarray]:
++        return list(self._best_pool_exprs), self._best_pool_weights.copy()
++
+     def try_new_expr(self, expr: Expression) -> float:
+         ic_ret, ic_mut = self._calc_ics(expr, ic_mut_threshold=0.99)
+         if ic_ret is None or ic_mut is None or np.isnan(ic_ret) or np.isnan(ic_mut).any():
+@@ -150,6 +163,10 @@ class LinearAlphaPool(AlphaPoolBase, metaclass=ABCMeta):
+             return False
+         self.best_obj = obj
+         self.best_ic_ret = ic
++        self.best_pool_eval_cnt = self.eval_cnt
++        self._best_pool_json = self.to_json_dict()
++        self._best_pool_exprs = list(self.exprs[:self.size])  # type: ignore
++        self._best_pool_weights = self.weights.copy()
+         return True
+ 
+     @abstractmethod
